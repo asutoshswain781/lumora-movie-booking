@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: #090b10; color: #f5f4f1; font-family: Arial, Helvetica, sans-serif; }
+::selection { background: rgba(231,183,90,.35); }
+.shell { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
+.film-grain::after { content:""; position:absolute; inset:0; pointer-events:none; opacity:.12; background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.4'/%3E%3C/svg%3E"); }
+.glass { background: rgba(14,17,24,.78); backdrop-filter: blur(20px); border:1px solid rgba(255,255,255,.08); }
+.gold-button { background: linear-gradient(135deg,#f2ce7b,#d89c37); color:#17130b; box-shadow:0 8px 32px rgba(222,169,70,.18); }
+.gold-button:hover { filter:brightness(1.08); transform:translateY(-1px); }
+.gold-button:disabled { opacity:.5; transform:none; }
+.muted-button { background:#1a1d25; border:1px solid rgba(255,255,255,.09); color:#d7d7da; }
+.muted-button:hover { background:#222630; }
+.card { border:1px solid rgba(255,255,255,.07); background:linear-gradient(145deg,rgba(23,27,36,.96),rgba(15,18,25,.96)); }
+.input { width:100%; background:#11141b; color:#f2f0eb; border:1px solid rgba(255,255,255,.11); border-radius:12px; padding:12px 14px; outline:none; }
+.input:focus { border-color:#d9ad5a; box-shadow:0 0 0 3px rgba(217,173,90,.12); }
+.scrollbar-hide { scrollbar-width:none; }
+.scrollbar-hide::-webkit-scrollbar { display:none; }
+@media (max-width:640px) { .shell { width:min(100% - 32px,1180px); } }
+html.light { color-scheme: light; }
+html.light body { background:#f4f2ec; color:#191a1d; }
+html.light header { background:rgba(248,247,242,.91); border-color:rgba(20,24,31,.1); }
+html.light header a, html.light header nav, html.light header button { color:#333943; }
+html.light .card, html.light .glass { background:linear-gradient(145deg,#fff,#f8f7f3); border-color:rgba(22,25,32,.1); color:#20232a; }
+html.light .input { background:#fff; color:#191a1d; border-color:rgba(22,25,32,.16); }
+html.light .muted-button { background:#fff; border-color:rgba(22,25,32,.14); color:#333943; }
+html.light .text-white { color:#20232a !important; }
+html.light [class*="text-white/"] { color:rgba(32,35,42,.68) !important; }
+html.light .hero-carousel .text-white, html.light .hero-carousel [class*="text-white/"] { color:#fff !important; }
+html.light .hero-carousel .absolute.bg-gradient-to-r { opacity:.85; }
+html.light .hero-carousel .absolute.bg-gradient-to-t { opacity:.8; }
+html.light .bg-white\/\[\.025\] { background:rgba(25,27,31,.04); }

@@ -1,0 +1,2 @@
+import Link from "next/link";
+export function SiteFooter(){return <footer className="mt-24 border-t border-white/[.07] py-10"><div className="shell flex flex-col justify-between gap-4 text-xs text-white/40 sm:flex-row"><span>© {new Date().getFullYear()} Lumora Cinemas. Made for movie nights.</span><div className="flex gap-5"><Link href="/movies">Explore movies</Link><Link href="/profile">Your account</Link><Link href="/admin">Admin</Link></div></div></footer>}

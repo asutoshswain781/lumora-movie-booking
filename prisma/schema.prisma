@@ -1,0 +1,361 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum SeatType {
+  SILVER
+  GOLD
+  PLATINUM
+  RECLINER
+}
+
+enum Format {
+  TWO_D
+  THREE_D
+  IMAX
+}
+
+enum Language {
+  ENGLISH
+  HINDI
+  KANNADA
+  TAMIL
+  TELUGU
+  MALAYALAM
+}
+
+enum MovieStatus {
+  NOW_SHOWING
+  COMING_SOON
+}
+
+enum FoodCategory {
+  POPCORN
+  COMBO
+  BEVERAGE
+  SNACK
+}
+
+model User {
+  id              String      @id @default(cuid())
+  name            String
+  email           String      @unique
+  passwordHash    String
+  phone           String?
+  role            Role        @default(USER)
+  preferredCityId String?
+  preferredCity   City?       @relation("PreferredCity", fields: [preferredCityId], references: [id], onDelete: SetNull)
+  bookings        Booking[]
+  seatHolds       SeatHold[]
+  reviews         Review[]
+  watchlist       Watchlist[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([preferredCityId])
+}
+
+model Movie {
+  id               String          @id @default(cuid())
+  title            String
+  slug             String          @unique
+  synopsis         String
+  runtimeMinutes   Int
+  certificate      String
+  posterUrl        String
+  backdropUrl      String
+  trailerUrl       String?
+  releaseDate      DateTime
+  status           MovieStatus     @default(NOW_SHOWING)
+  popularity       Int             @default(0)
+  genres           Genre[]
+  languages        MovieLanguage[]
+  credits          MovieCredit[]
+  shows            Show[]
+  reviews          Review[]
+  watchlistEntries Watchlist[]
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  @@index([status, releaseDate])
+  @@index([title])
+}
+
+model Genre {
+  id     String  @id @default(cuid())
+  name   String  @unique
+  movies Movie[]
+}
+
+model MovieLanguage {
+  movieId  String
+  language Language
+  movie    Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, language])
+  @@index([language])
+}
+
+model CastMember {
+  id       String        @id @default(cuid())
+  name     String
+  photoUrl String?
+  credits  MovieCredit[]
+}
+
+model MovieCredit {
+  id           String     @id @default(cuid())
+  movieId      String
+  castMemberId String
+  character    String?
+  department   String     @default("CAST")
+  movie        Movie      @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  castMember   CastMember @relation(fields: [castMemberId], references: [id], onDelete: Cascade)
+
+  @@unique([movieId, castMemberId, department])
+  @@index([castMemberId])
+}
+
+model City {
+  id          String   @id @default(cuid())
+  name        String
+  state       String
+  cinemas     Cinema[]
+  preferredBy User[]   @relation("PreferredCity")
+
+  @@unique([name, state])
+  @@index([name])
+}
+
+model Cinema {
+  id        String   @id @default(cuid())
+  name      String
+  address   String
+  cityId    String
+  city      City     @relation(fields: [cityId], references: [id], onDelete: Restrict)
+  screens   Screen[]
+  createdAt DateTime @default(now())
+
+  @@index([cityId])
+}
+
+model Screen {
+  id        String   @id @default(cuid())
+  name      String
+  cinemaId  String
+  cinema    Cinema   @relation(fields: [cinemaId], references: [id], onDelete: Cascade)
+  seats     Seat[]
+  shows     Show[]
+  createdAt DateTime @default(now())
+
+  @@unique([cinemaId, name])
+  @@index([cinemaId])
+}
+
+model Seat {
+  id                   String        @id @default(cuid())
+  screenId             String
+  rowLabel             String
+  seatNumber           Int
+  type                 SeatType
+  wheelchairAccessible Boolean       @default(false)
+  screen               Screen        @relation(fields: [screenId], references: [id], onDelete: Cascade)
+  holds                SeatHold[]
+  bookingSeats         BookingSeat[]
+
+  @@unique([screenId, rowLabel, seatNumber])
+  @@index([screenId])
+}
+
+model Show {
+  id           String        @id @default(cuid())
+  movieId      String
+  screenId     String
+  startTime    DateTime
+  endTime      DateTime
+  format       Format
+  language     Language
+  basePrice    Int
+  movie        Movie         @relation(fields: [movieId], references: [id], onDelete: Restrict)
+  screen       Screen        @relation(fields: [screenId], references: [id], onDelete: Restrict)
+  seatHolds    SeatHold[]
+  bookings     Booking[]
+  bookingSeats BookingSeat[]
+  createdAt    DateTime      @default(now())
+
+  @@index([movieId])
+  @@index([screenId, startTime, endTime])
+  @@index([startTime])
+}
+
+model SeatHold {
+  id        String    @id @default(cuid())
+  holdToken String
+  showId    String
+  seatId    String
+  userId    String
+  bookingId String?
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+  show      Show      @relation(fields: [showId], references: [id], onDelete: Cascade)
+  seat      Seat      @relation(fields: [seatId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  booking   Booking?  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@unique([showId, seatId])
+  @@index([userId, expiresAt])
+  @@index([holdToken])
+}
+
+model Booking {
+  id               String            @id @default(cuid())
+  bookingRef       String            @unique
+  userId           String
+  showId           String
+  couponId         String?
+  couponCode       String?
+  status           BookingStatus     @default(PENDING)
+  subtotalPaise    Int
+  foodTotalPaise   Int               @default(0)
+  conveniencePaise Int
+  discountPaise    Int               @default(0)
+  gstPaise         Int
+  totalPaise       Int
+  refundPaise      Int?
+  qrPayload        String?
+  user             User              @relation(fields: [userId], references: [id], onDelete: Restrict)
+  show             Show              @relation(fields: [showId], references: [id], onDelete: Restrict)
+  coupon           Coupon?           @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  seatHolds        SeatHold[]
+  seats            BookingSeat[]
+  foodItems        BookingFoodItem[]
+  payments         Payment[]
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  @@index([userId, status])
+  @@index([showId])
+  @@index([createdAt])
+}
+
+model BookingSeat {
+  id         String   @id @default(cuid())
+  bookingId  String
+  showId     String
+  seatId     String
+  rowLabel   String
+  seatNumber Int
+  seatType   SeatType
+  pricePaise Int
+  booking    Booking  @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  show       Show     @relation(fields: [showId], references: [id], onDelete: Restrict)
+  seat       Seat     @relation(fields: [seatId], references: [id], onDelete: Restrict)
+
+  @@unique([bookingId, seatId])
+  @@index([showId, seatId])
+}
+
+model FoodItem {
+  id             String            @id @default(cuid())
+  name           String
+  description    String
+  category       FoodCategory
+  vegetarian     Boolean           @default(true)
+  size           String?
+  pricePaise     Int
+  imageUrl       String?
+  available      Boolean           @default(true)
+  bookingEntries BookingFoodItem[]
+}
+
+model BookingFoodItem {
+  id             String    @id @default(cuid())
+  bookingId      String
+  foodItemId     String?
+  nameSnapshot   String
+  sizeSnapshot   String?
+  quantity       Int
+  unitPricePaise Int
+  lineTotalPaise Int
+  booking        Booking   @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  foodItem       FoodItem? @relation(fields: [foodItemId], references: [id], onDelete: SetNull)
+
+  @@index([bookingId])
+}
+
+model Coupon {
+  id               String    @id @default(cuid())
+  code             String    @unique
+  percentOff       Int?
+  fixedOffPaise    Int?
+  maxDiscountPaise Int?
+  firstBookingOnly Boolean   @default(false)
+  active           Boolean   @default(true)
+  startsAt         DateTime?
+  endsAt           DateTime?
+  bookings         Booking[]
+}
+
+model Payment {
+  id            String        @id @default(cuid())
+  bookingId     String
+  provider      String        @default("MOCK")
+  providerRef   String?       @unique
+  status        PaymentStatus @default(PENDING)
+  amountPaise   Int
+  failureReason String?
+  booking       Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  createdAt     DateTime      @default(now())
+
+  @@index([bookingId, status])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  rating    Int
+  comment   String?
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}
+
+model Watchlist {
+  id        String   @id @default(cuid())
+  userId    String
+  movieId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}

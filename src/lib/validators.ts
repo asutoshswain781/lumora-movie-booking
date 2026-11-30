@@ -1,0 +1,9 @@
+import { z } from "zod";
+
+export const signupSchema = z.object({ name: z.string().trim().min(2).max(80), email: z.string().email().transform(v => v.toLowerCase()), password: z.string().min(8).max(100) });
+export const holdSchema = z.object({ showId: z.string().min(1), seatIds: z.array(z.string().min(1)).min(1).max(8) });
+export const bookingSchema = z.object({ holdToken: z.string().min(16), food: z.array(z.object({ foodItemId: z.string(), quantity: z.number().int().min(1).max(20) })).max(30).default([]), couponCode: z.string().trim().max(40).optional(), cardNumber: z.string().regex(/^[\d ]{12,23}$/), cvv: z.string().regex(/^\d{3,4}$/) });
+export const reviewSchema = z.object({ movieId: z.string(), rating: z.number().int().min(1).max(5), comment: z.string().max(1200).optional() });
+export const profileSchema = z.object({ name: z.string().trim().min(2).max(80), phone: z.string().trim().max(24).optional(), preferredCityId: z.string().optional() });
+export const movieSchema = z.object({ title: z.string().trim().min(1).max(140), synopsis: z.string().trim().min(10), runtimeMinutes: z.number().int().min(1).max(500), certificate: z.enum(["U", "UA", "A"]), posterUrl: z.string().url(), backdropUrl: z.string().url(), trailerUrl: z.string().url().optional(), releaseDate: z.coerce.date(), status: z.enum(["NOW_SHOWING", "COMING_SOON"]), genreIds: z.array(z.string()).default([]), languages: z.array(z.enum(["ENGLISH", "HINDI", "KANNADA", "TAMIL", "TELUGU", "MALAYALAM"])).min(1) });
+export const showSchema = z.object({ movieId: z.string(), screenId: z.string(), startTime: z.coerce.date(), endTime: z.coerce.date(), format: z.enum(["TWO_D", "THREE_D", "IMAX"]), language: z.enum(["ENGLISH", "HINDI", "KANNADA", "TAMIL", "TELUGU", "MALAYALAM"]), basePrice: z.number().int().positive() }).refine(v => v.endTime > v.startTime, "End time must be after start time");

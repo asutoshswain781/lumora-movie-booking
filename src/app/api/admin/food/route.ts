@@ -1,0 +1,4 @@
+import{isAdmin}from"@/lib/admin";import{prisma}from"@/lib/prisma";import{ok,fail}from"@/lib/http";import{z}from"zod";
+const schema=z.object({name:z.string().trim().min(2).max(100),description:z.string().trim().min(4).max(300),category:z.enum(["POPCORN","COMBO","BEVERAGE","SNACK"]),vegetarian:z.boolean(),size:z.string().max(30).optional(),pricePaise:z.number().int().positive(),imageUrl:z.string().url().optional()});
+export async function GET(){if(!await isAdmin())return fail("Admin access required.",403);return ok(await prisma.foodItem.findMany({orderBy:{category:"asc"}}))}
+export async function POST(request:Request){if(!await isAdmin())return fail("Admin access required.",403);let b:unknown;try{b=await request.json()}catch{return fail("Invalid request body.")};const p=schema.safeParse(b);if(!p.success)return fail(p.error.issues[0]?.message??"Invalid food item.");return ok(await prisma.foodItem.create({data:p.data}),201)}
