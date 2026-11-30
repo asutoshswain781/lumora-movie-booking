@@ -23,9 +23,25 @@ const food = [
 ] as const;
 
 async function main() {
-  const hash = await bcrypt.hash("Admin@123", 10);
-  await prisma.user.upsert({ where:{email:"admin@lumora.dev"}, update:{}, create:{name:"Lumora Admin",email:"admin@lumora.dev",passwordHash:hash,role:"ADMIN"} });
-  for (const [name,email] of [["Aarav Mehta","aarav@lumora.dev"],["Mira Rao","mira@lumora.dev"]]) await prisma.user.upsert({where:{email},update:{},create:{name,email,passwordHash:hash,role:"USER"}});
+  const isProduction = process.env.NODE_ENV === "production";
+  const adminEmail = process.env.ADMIN_EMAIL ?? (isProduction ? undefined : "admin@lumora.dev");
+  const adminPassword = process.env.ADMIN_PASSWORD ?? (isProduction ? undefined : "Admin@123");
+
+  if (adminEmail && adminPassword) {
+    const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
+    await prisma.user.upsert({
+      where: { email: adminEmail.toLowerCase() },
+      update: { role: "ADMIN" },
+      create: { name: "Lumora Admin", email: adminEmail.toLowerCase(), passwordHash: adminPasswordHash, role: "ADMIN" }
+    });
+  }
+
+  if (!isProduction) {
+    const demoPasswordHash = await bcrypt.hash("Admin@123", 10);
+    for (const [name, email] of [["Aarav Mehta", "aarav@lumora.dev"], ["Mira Rao", "mira@lumora.dev"]]) {
+      await prisma.user.upsert({ where: { email }, update: {}, create: { name, email, passwordHash: demoPasswordHash, role: "USER" } });
+    }
+  }
   const cityRecords=[];
   for (const city of cities) cityRecords.push(await prisma.city.upsert({where:{name_state:{name:city.name,state:city.state}},update:{},create:city}));
   const cinemas=[];
